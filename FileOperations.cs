@@ -5,6 +5,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Unlinker;
 
+internal sealed record CloseResult(FileUser User, string Message, bool Released);
+
 internal static class FileOperations
 {
     private const uint DeleteAccess = 0x00010000;
@@ -52,6 +54,7 @@ internal static class FileOperations
             0 when attributes.HasFlag(FileAttributes.ReadOnly) => "읽기 전용 속성이 설정되어 있습니다.",
             0 => "삭제 접근을 허용합니다. 목록에 있는 앱도 삭제를 차단하지 않을 수 있습니다.",
             2 or 3 => "파일이 이동되었거나 이미 삭제되었습니다.",
+            5 when !Elevation.IsElevated => "삭제 접근이 거부되었습니다. 관리자 권한으로 다시 확인하거나 파일 속성을 확인하세요.",
             5 => "삭제 접근이 거부되었습니다. 권한, 파일 속성 또는 사용 중인 실행 파일을 확인하세요.",
             32 => "공유 위반이 발생했습니다. 파일을 연 프로세스가 삭제 공유를 허용하지 않습니다.",
             33 => "파일 잠금 때문에 삭제 접근이 차단되었습니다.",
@@ -63,7 +66,26 @@ internal static class FileOperations
         user.Pid > 4 && user.Pid != Environment.ProcessId && user.SessionId == CurrentSession
         && user.Type is AppType.MainWindow or AppType.OtherWindow or AppType.Console;
 
-    internal static (string Message, bool Released) CloseUser(string path, FileUser user, bool force)
+    internal static CloseResult[] CloseUsers(string path, IEnumerable<FileUser> users, bool force)
+    {
+        var results = new List<CloseResult>();
+        foreach (FileUser user in users.DistinctBy(user => (user.Pid, user.StartTime)))
+        {
+            try
+            {
+                var result = CloseUser(path, user, force);
+                results.Add(new CloseResult(user, result.Message, result.Released));
+            }
+            catch (Exception error) when (IsOperationError(error))
+            {
+                results.Add(new CloseResult(user, Elevation.DescribeError(error), false));
+            }
+        }
+
+        return results.ToArray();
+    }
+
+    private static (string Message, bool Released) CloseUser(string path, FileUser user, bool force)
     {
         ValidateFile(path);
         FileUser? current = RestartManager.FindUsers(path)
@@ -71,7 +93,7 @@ internal static class FileOperations
         if (current is null)
             return ("선택한 프로세스가 더 이상 이 파일을 사용하지 않습니다.", true);
         if (!CanClose(current))
-            throw new InvalidOperationException("이 프로세스는 이 창에서 종료할 수 없습니다.");
+            throw new InvalidOperationException("이 프로세스는 Unlinker에서 종료할 수 없습니다.");
 
         uint access = QueryLimitedInformation | Synchronize;
         if (force)

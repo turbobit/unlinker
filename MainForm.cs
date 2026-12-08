@@ -12,10 +12,12 @@ internal sealed class MainForm : Form
         View = View.Details,
         FullRowSelect = true,
         HideSelection = false,
-        MultiSelect = false
+        MultiSelect = true
     };
+    private readonly Button restartAsAdmin = new() { Text = "관리자 권한으로 다시 실행…", AutoSize = true };
     private readonly Button browse = new() { Text = "파일 선택…", AutoSize = true };
     private readonly Button reload = new() { Text = "다시 확인", AutoSize = true };
+    private readonly Button selectAll = new() { Text = "모두 선택", AutoSize = true };
     private readonly Button closeApp = new() { Text = "앱 닫기 요청", AutoSize = true };
     private readonly Button forceClose = new() { Text = "강제 종료…", AutoSize = true };
     private readonly Button unlockAndDelete = new() { Text = "잠금 해제 후 삭제…", AutoSize = true };
@@ -26,10 +28,12 @@ internal sealed class MainForm : Form
 
     internal MainForm(string? initialPath)
     {
-        Text = "Unlinker";
+        bool elevated = Elevation.IsElevated;
+        Text = elevated ? "Unlinker (관리자)" : "Unlinker";
+        restartAsAdmin.Visible = !elevated;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(730, 405);
-        MinimumSize = new Size(690, 360);
+        ClientSize = new Size(820, 405);
+        MinimumSize = new Size(760, 360);
         AutoScaleMode = AutoScaleMode.Dpi;
 
         users.Columns.Add("파일을 사용 중인 프로그램", 320);
@@ -41,14 +45,16 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             AutoSize = true,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 1,
             Margin = Padding.Empty
         };
         fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         fileRow.Controls.Add(filePath, 0, 0);
         fileRow.Controls.Add(browse, 1, 0);
+        fileRow.Controls.Add(restartAsAdmin, 2, 0);
         filePath.Margin = new Padding(3, 7, 6, 3);
         filePath.AccessibleName = "선택한 파일 경로";
 
@@ -59,7 +65,7 @@ internal sealed class MainForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Margin = new Padding(0, 7, 0, 0)
         };
-        actions.Controls.AddRange([reload, closeApp, forceClose, deleteFile, unlockAndDelete, explorerMenu]);
+        actions.Controls.AddRange([reload, selectAll, closeApp, forceClose, deleteFile, unlockAndDelete, explorerMenu]);
 
         var layout = new TableLayoutPanel
         {
@@ -84,7 +90,26 @@ internal sealed class MainForm : Form
             if (dialog.ShowDialog(this) == DialogResult.OK)
                 await LoadFileAsync(dialog.FileName);
         };
+        restartAsAdmin.Click += (_, _) =>
+        {
+            try
+            {
+                string[] arguments = filePath.TextLength > 0 ? [filePath.Text] : [];
+                using var process = Elevation.Start(arguments);
+                Close();
+            }
+            catch (Exception error) when (FileOperations.IsOperationError(error))
+            {
+                ShowError(error);
+            }
+        };
         reload.Click += async (_, _) => await RunAsync(() => ScanAsync(filePath.Text));
+        selectAll.Click += (_, _) =>
+        {
+            foreach (ListViewItem item in users.Items)
+                item.Selected = item.Tag is FileUser user && FileOperations.CanClose(user);
+            users.Focus();
+        };
         closeApp.Click += async (_, _) => await CloseSelectedAsync(force: false);
         forceClose.Click += async (_, _) => await CloseSelectedAsync(force: true);
         deleteFile.Click += async (_, _) => await DeleteAsync();
@@ -114,9 +139,9 @@ internal sealed class MainForm : Form
             Shown += async (_, _) => await LoadFileAsync(initialPath);
     }
 
-    private FileUser? SelectedUser => users.SelectedItems.Count == 1
-        ? users.SelectedItems[0].Tag as FileUser
-        : null;
+    private FileUser[] SelectedUsers() => users.SelectedItems.Cast<ListViewItem>()
+        .Select(item => (FileUser)item.Tag!)
+        .ToArray();
 
     private void UpdateMenuButton() => explorerMenu.Text = ExplorerMenu.IsInstalled()
         ? "탐색기 메뉴 해제"
@@ -125,10 +150,14 @@ internal sealed class MainForm : Form
     private void UpdateButtons()
     {
         browse.Enabled = !busy;
+        restartAsAdmin.Enabled = !busy;
         reload.Enabled = !busy && filePath.TextLength > 0;
         deleteFile.Enabled = !busy && fileFound;
         explorerMenu.Enabled = !busy;
-        bool canClose = !busy && SelectedUser is { } user && FileOperations.CanClose(user);
+        selectAll.Enabled = !busy && users.Items.Cast<ListViewItem>()
+            .Any(item => item.Tag is FileUser user && FileOperations.CanClose(user));
+        var selected = SelectedUsers();
+        bool canClose = !busy && selected.Length > 0 && selected.All(FileOperations.CanClose);
         closeApp.Enabled = canClose;
         forceClose.Enabled = canClose;
         unlockAndDelete.Enabled = fileFound && canClose;
@@ -179,28 +208,39 @@ internal sealed class MainForm : Form
 
     private async Task CloseSelectedAsync(bool force)
     {
-        if (SelectedUser is not { } user)
-            return;
-
-        if (force && !ConfirmForceClose(user))
+        var selected = SelectedUsers();
+        if (selected.Length == 0 || (force && !ConfirmForceClose(selected)))
             return;
 
         string path = filePath.Text;
         await RunAsync(async () =>
         {
-            var result = await Task.Run(() => FileOperations.CloseUser(path, user, force));
-            await ScanAsync(path, result.Message);
+            var results = await Task.Run(() => FileOperations.CloseUsers(path, selected, force));
+            await ScanAsync(path, SummarizeResults(results));
         });
     }
 
-    private bool ConfirmForceClose(FileUser user, string? closeResult = null)
-    {
-        string message = $"{user.Name} (PID {user.Pid}) 프로세스를 강제 종료하시겠습니까?\n저장하지 않은 작업을 잃을 수 있습니다.";
-        if (closeResult is not null)
-            message = $"{closeResult}\n\n{message}";
+    private bool ConfirmForceClose(FileUser[] targets) =>
+        MessageBox.Show(this,
+            $"아래 프로그램 {targets.Length}개를 강제 종료하시겠습니까?\n저장하지 않은 작업을 잃을 수 있습니다.\n\n{DescribeTargets(targets)}",
+            Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
-        return MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    private static string DescribeTargets(FileUser[] targets)
+    {
+        string details = string.Join(Environment.NewLine, targets.Take(8)
+            .Select(user => $"{user.Name} (PID {user.Pid})"));
+        return targets.Length > 8 ? $"{details}\n외 {targets.Length - 8}개" : details;
+    }
+
+    private static string SummarizeResults(CloseResult[] results)
+    {
+        if (results is [var single])
+            return single.Message;
+
+        var remaining = results.Where(result => !result.Released).ToArray();
+        string summary = $"처리 완료 {results.Length - remaining.Length}개, 미완료 {remaining.Length}개";
+        return string.Join(Environment.NewLine, new[] { summary }.Concat(remaining.Take(3)
+            .Select(result => $"PID {result.User.Pid}: {result.Message}")));
     }
 
     private async Task DeleteAsync()
@@ -218,32 +258,44 @@ internal sealed class MainForm : Form
 
     private async Task UnlockAndDeleteAsync()
     {
-        if (SelectedUser is not { } user)
+        var selected = SelectedUsers();
+        if (selected.Length == 0)
             return;
 
         string path = filePath.Text;
-        if (!ConfirmRecycle($"{user.Name} (PID {user.Pid})에 닫기 요청을 보내고, 잠금 해제 후 파일을 휴지통으로 이동하시겠습니까?\n\n{path}"))
+        if (!ConfirmRecycle($"아래 프로그램 {selected.Length}개에 닫기 요청을 보내고, 잠금 해제 후 파일을 휴지통으로 이동하시겠습니까?\n\n{DescribeTargets(selected)}\n\n{path}"))
             return;
 
         await RunAsync(async () =>
         {
-            var result = await Task.Run(() => FileOperations.CloseUser(path, user, force: false));
+            var results = await Task.Run(() => FileOperations.CloseUsers(path, selected, force: false));
             if (IsDisposed)
                 return;
 
-            if (!result.Released && ConfirmForceClose(user, result.Message))
-                result = await Task.Run(() => FileOperations.CloseUser(path, user, force: true));
-
-            if (IsDisposed)
-                return;
-
-            if (!result.Released)
+            var remaining = results.Where(result => !result.Released).Select(result => result.User).ToArray();
+            if (remaining.Length > 0 && ConfirmForceClose(remaining))
             {
-                await ScanAsync(path, result.Message);
+                var forced = await Task.Run(() => FileOperations.CloseUsers(path, remaining, force: true));
+                results = results.Where(result => result.Released).Concat(forced).ToArray();
+            }
+
+            if (IsDisposed)
+                return;
+
+            if (results.Any(result => !result.Released))
+            {
+                await ScanAsync(path, SummarizeResults(results));
                 return;
             }
 
-            RecycleFile(path);
+            try
+            {
+                RecycleFile(path);
+            }
+            catch (Exception error) when (FileOperations.IsOperationError(error))
+            {
+                await ScanAsync(path, Elevation.DescribeError(error));
+            }
         });
     }
 
@@ -272,7 +324,7 @@ internal sealed class MainForm : Form
         {
             if (!IsDisposed)
             {
-                status.Text = error.Message;
+                status.Text = Elevation.DescribeError(error);
                 ShowError(error);
             }
         }
@@ -288,5 +340,5 @@ internal sealed class MainForm : Form
     }
 
     private void ShowError(Exception error) =>
-        MessageBox.Show(this, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show(this, Elevation.DescribeError(error), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
 }

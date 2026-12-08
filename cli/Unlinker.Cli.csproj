@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Elevation.cs" Link="Elevation.cs" />
     <Compile Include="../FileOperations.cs" Link="FileOperations.cs" />
     <Compile Include="../RecycleBin.cs" Link="RecycleBin.cs" />
     <Compile Include="../RestartManager.cs" Link="RestartManager.cs" />

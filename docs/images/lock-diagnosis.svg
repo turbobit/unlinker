@@ -14,10 +14,12 @@
     <text x="77" y="58" font-size="14" font-weight="600">Unlinker</text>
     <path d="M718 55h10m19-4h9v8h-9zm27 0 8 8m0-8-8 8" fill="none" stroke="#53647b" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <rect x="55" y="90" width="620" height="34" rx="5" fill="#f7f9fc" stroke="#c9d4e2"/>
+    <rect x="55" y="90" width="435" height="34" rx="5" fill="#f7f9fc" stroke="#c9d4e2"/>
     <text x="68" y="112" font-family="Consolas, Menlo, monospace" font-size="14">C:\Demo\sample.txt</text>
-    <rect x="686" y="90" width="99" height="34" rx="5" fill="#fff" stroke="#c9d4e2"/>
-    <text x="735" y="112" font-size="13" text-anchor="middle">파일 선택…</text>
+    <rect x="500" y="90" width="95" height="34" rx="5" fill="#fff" stroke="#c9d4e2"/>
+    <text x="548" y="112" font-size="13" text-anchor="middle">파일 선택…</text>
+    <rect x="605" y="90" width="180" height="34" rx="5" fill="#fff" stroke="#c9d4e2"/>
+    <text x="695" y="112" font-size="13" text-anchor="middle">관리자 권한으로 다시 실행…</text>
 
     <rect x="55" y="137" width="730" height="53" rx="5" fill="#fff6e5"/>
     <path d="M67 151h4v24h-4z" fill="#b7631c"/>
@@ -40,20 +42,22 @@
     </g>
 
     <g fill="#fff" stroke="#c9d4e2">
-      <rect x="55" y="300" width="88" height="34" rx="5"/>
-      <rect x="269" y="300" width="102" height="34" rx="5"/>
-      <rect x="381" y="300" width="102" height="34" rx="5"/>
-      <rect x="493" y="300" width="141" height="34" rx="5"/>
-      <rect x="644" y="300" width="119" height="34" rx="5"/>
+      <rect x="55" y="300" width="78" height="34" rx="5"/>
+      <rect x="141" y="300" width="77" height="34" rx="5"/>
+      <rect x="330" y="300" width="90" height="34" rx="5"/>
+      <rect x="428" y="300" width="90" height="34" rx="5"/>
+      <rect x="526" y="300" width="127" height="34" rx="5"/>
+      <rect x="661" y="300" width="124" height="34" rx="5"/>
     </g>
-    <rect x="153" y="300" width="106" height="34" rx="5" fill="#245cb5"/>
+    <rect x="226" y="300" width="96" height="34" rx="5" fill="#245cb5"/>
     <g font-size="13" text-anchor="middle">
-      <text x="99" y="322">다시 확인</text>
-      <text x="206" y="322" fill="#fff" font-weight="600">앱 닫기 요청</text>
-      <text x="320" y="322">강제 종료…</text>
-      <text x="432" y="322">파일 삭제…</text>
-      <text x="564" y="322">잠금 해제 후 삭제…</text>
-      <text x="704" y="322">탐색기 메뉴 해제</text>
+      <text x="94" y="322">다시 확인</text>
+      <text x="179" y="322">모두 선택</text>
+      <text x="274" y="322" fill="#fff" font-weight="600">앱 닫기 요청</text>
+      <text x="375" y="322">강제 종료…</text>
+      <text x="473" y="322">파일 삭제…</text>
+      <text x="590" y="322">잠금 해제 후 삭제…</text>
+      <text x="723" y="322">탐색기 메뉴 해제</text>
     </g>
   </g>
 </svg>

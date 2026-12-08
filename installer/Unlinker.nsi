@@ -7,7 +7,7 @@ RequestExecutionLevel user
 
 !define MENU_KEY "Software\Classes\*\shell\Unlinker.CheckFile"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Unlinker"
-!define APP_VERSION "1.1.0"
+!define APP_VERSION "1.2.0"
 
 Name "Unlinker"
 OutFile "../dist/Unlinker-Setup.exe"
