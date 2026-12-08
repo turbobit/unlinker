@@ -7,14 +7,14 @@ RequestExecutionLevel user
 
 !define MENU_KEY "Software\Classes\*\shell\Unlinker.CheckFile"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Unlinker"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.1.0"
 
 Name "Unlinker"
 OutFile "../dist/Unlinker-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Unlinker"
 SetCompress off
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey /LANG=1042 "ProductName" "Unlinker"
 VIAddVersionKey /LANG=1042 "FileDescription" "Unlinker 설치 프로그램"
 VIAddVersionKey /LANG=1042 "FileVersion" "${APP_VERSION}"

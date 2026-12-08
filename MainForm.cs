@@ -18,6 +18,7 @@ internal sealed class MainForm : Form
     private readonly Button reload = new() { Text = "다시 확인", AutoSize = true };
     private readonly Button closeApp = new() { Text = "앱 닫기 요청", AutoSize = true };
     private readonly Button forceClose = new() { Text = "강제 종료…", AutoSize = true };
+    private readonly Button unlockAndDelete = new() { Text = "잠금 해제 후 삭제…", AutoSize = true };
     private readonly Button deleteFile = new() { Text = "파일 삭제…", AutoSize = true };
     private readonly Button explorerMenu = new() { AutoSize = true };
     private bool busy;
@@ -58,7 +59,7 @@ internal sealed class MainForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Margin = new Padding(0, 7, 0, 0)
         };
-        actions.Controls.AddRange([reload, closeApp, forceClose, deleteFile, explorerMenu]);
+        actions.Controls.AddRange([reload, closeApp, forceClose, deleteFile, unlockAndDelete, explorerMenu]);
 
         var layout = new TableLayoutPanel
         {
@@ -87,6 +88,7 @@ internal sealed class MainForm : Form
         closeApp.Click += async (_, _) => await CloseSelectedAsync(force: false);
         forceClose.Click += async (_, _) => await CloseSelectedAsync(force: true);
         deleteFile.Click += async (_, _) => await DeleteAsync();
+        unlockAndDelete.Click += async (_, _) => await UnlockAndDeleteAsync();
         explorerMenu.Click += (_, _) =>
         {
             try
@@ -129,6 +131,7 @@ internal sealed class MainForm : Form
         bool canClose = !busy && SelectedUser is { } user && FileOperations.CanClose(user);
         closeApp.Enabled = canClose;
         forceClose.Enabled = canClose;
+        unlockAndDelete.Enabled = fileFound && canClose;
     }
 
     private Task LoadFileAsync(string path) => RunAsync(async () =>
@@ -179,9 +182,7 @@ internal sealed class MainForm : Form
         if (SelectedUser is not { } user)
             return;
 
-        if (force && MessageBox.Show(this,
-                $"{user.Name} (PID {user.Pid}) 프로세스를 강제 종료하시겠습니까?\n저장하지 않은 작업을 잃을 수 있습니다.",
-                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        if (force && !ConfirmForceClose(user))
             return;
 
         string path = filePath.Text;
@@ -192,21 +193,70 @@ internal sealed class MainForm : Form
         });
     }
 
+    private bool ConfirmForceClose(FileUser user, string? closeResult = null)
+    {
+        string message = $"{user.Name} (PID {user.Pid}) 프로세스를 강제 종료하시겠습니까?\n저장하지 않은 작업을 잃을 수 있습니다.";
+        if (closeResult is not null)
+            message = $"{closeResult}\n\n{message}";
+
+        return MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    }
+
     private async Task DeleteAsync()
     {
         string path = filePath.Text;
-        if (MessageBox.Show(this, $"다음 파일을 휴지통으로 이동하시겠습니까?\n\n{path}",
-                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        if (!ConfirmRecycle($"다음 파일을 휴지통으로 이동하시겠습니까?\n\n{path}"))
             return;
 
         await RunAsync(() =>
         {
-            RecycleBin.MoveFile(path);
-            users.Items.Clear();
-            fileFound = false;
-            status.Text = "파일을 휴지통으로 이동했습니다.";
+            RecycleFile(path);
             return Task.CompletedTask;
         });
+    }
+
+    private async Task UnlockAndDeleteAsync()
+    {
+        if (SelectedUser is not { } user)
+            return;
+
+        string path = filePath.Text;
+        if (!ConfirmRecycle($"{user.Name} (PID {user.Pid})에 닫기 요청을 보내고, 잠금 해제 후 파일을 휴지통으로 이동하시겠습니까?\n\n{path}"))
+            return;
+
+        await RunAsync(async () =>
+        {
+            var result = await Task.Run(() => FileOperations.CloseUser(path, user, force: false));
+            if (IsDisposed)
+                return;
+
+            if (!result.Released && ConfirmForceClose(user, result.Message))
+                result = await Task.Run(() => FileOperations.CloseUser(path, user, force: true));
+
+            if (IsDisposed)
+                return;
+
+            if (!result.Released)
+            {
+                await ScanAsync(path, result.Message);
+                return;
+            }
+
+            RecycleFile(path);
+        });
+    }
+
+    private bool ConfirmRecycle(string message) =>
+        MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+    private void RecycleFile(string path)
+    {
+        RecycleBin.MoveFile(path);
+        users.Items.Clear();
+        fileFound = false;
+        status.Text = "파일을 휴지통으로 이동했습니다.";
     }
 
     private async Task RunAsync(Func<Task> action)

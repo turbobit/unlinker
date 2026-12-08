@@ -43,7 +43,8 @@
       <rect x="55" y="300" width="88" height="34" rx="5"/>
       <rect x="269" y="300" width="102" height="34" rx="5"/>
       <rect x="381" y="300" width="102" height="34" rx="5"/>
-      <rect x="493" y="300" width="119" height="34" rx="5"/>
+      <rect x="493" y="300" width="141" height="34" rx="5"/>
+      <rect x="644" y="300" width="119" height="34" rx="5"/>
     </g>
     <rect x="153" y="300" width="106" height="34" rx="5" fill="#245cb5"/>
     <g font-size="13" text-anchor="middle">
@@ -51,7 +52,8 @@
       <text x="206" y="322" fill="#fff" font-weight="600">앱 닫기 요청</text>
       <text x="320" y="322">강제 종료…</text>
       <text x="432" y="322">파일 삭제…</text>
-      <text x="552" y="322">탐색기 메뉴 해제</text>
+      <text x="564" y="322">잠금 해제 후 삭제…</text>
+      <text x="704" y="322">탐색기 메뉴 해제</text>
     </g>
   </g>
 </svg>
