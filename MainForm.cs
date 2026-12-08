@@ -98,7 +98,7 @@ internal sealed class MainForm : Form
                     ? "탐색기에서 파일 하나를 우클릭한 뒤 ‘Unlinker로 파일 잠금 확인’을 선택하세요. Windows 11에서는 ‘추가 옵션 표시’에 있습니다."
                     : "탐색기 메뉴에서 Unlinker를 제거했습니다.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-            catch (Exception error) when (IsOperationError(error))
+            catch (Exception error) when (FileOperations.IsOperationError(error))
             {
                 ShowError(error);
             }
@@ -133,12 +133,7 @@ internal sealed class MainForm : Form
 
     private Task LoadFileAsync(string path) => RunAsync(async () =>
     {
-        string fullPath = Path.GetFullPath(path);
-        if (fullPath.StartsWith(@"\\.\", StringComparison.Ordinal)
-            || fullPath.StartsWith(@"\\?\", StringComparison.Ordinal)
-            || fullPath.AsSpan(Path.GetPathRoot(fullPath)?.Length ?? 0).Contains(':'))
-            throw new ArgumentException("탐색기에서 선택할 수 있는 일반 파일 경로를 입력하세요.");
-
+        string fullPath = FileOperations.NormalizePath(path);
         filePath.Text = fullPath;
         await ScanAsync(fullPath);
     });
@@ -192,31 +187,25 @@ internal sealed class MainForm : Form
         string path = filePath.Text;
         await RunAsync(async () =>
         {
-            string result = await Task.Run(() => FileOperations.CloseUser(path, user, force));
-            await ScanAsync(path, result);
+            var result = await Task.Run(() => FileOperations.CloseUser(path, user, force));
+            await ScanAsync(path, result.Message);
         });
     }
 
     private async Task DeleteAsync()
     {
         string path = filePath.Text;
-        if (MessageBox.Show(this, $"다음 파일을 휴지통을 거치지 않고 영구 삭제하시겠습니까?\n\n{path}",
+        if (MessageBox.Show(this, $"다음 파일을 휴지통으로 이동하시겠습니까?\n\n{path}",
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             return;
 
-        await RunAsync(async () =>
+        await RunAsync(() =>
         {
-            await Task.Run(() =>
-            {
-                FileOperations.ValidateFile(path);
-                File.Delete(path);
-            });
-            if (IsDisposed)
-                return;
-
+            RecycleBin.MoveFile(path);
             users.Items.Clear();
             fileFound = false;
-            status.Text = "파일을 삭제했습니다.";
+            status.Text = "파일을 휴지통으로 이동했습니다.";
+            return Task.CompletedTask;
         });
     }
 
@@ -229,7 +218,7 @@ internal sealed class MainForm : Form
         {
             await action();
         }
-        catch (Exception error) when (IsOperationError(error))
+        catch (Exception error) when (FileOperations.IsOperationError(error))
         {
             if (!IsDisposed)
             {
@@ -250,8 +239,4 @@ internal sealed class MainForm : Form
 
     private void ShowError(Exception error) =>
         MessageBox.Show(this, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-
-    private static bool IsOperationError(Exception error) =>
-        error is IOException or UnauthorizedAccessException or Win32Exception
-            or InvalidOperationException or ArgumentException or System.Security.SecurityException;
 }

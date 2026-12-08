@@ -19,9 +19,25 @@ Windows **설정 → 앱 → 설치된 앱**에서 **Unlinker**를 제거할 수
 3. 탐색기에서 파일 하나를 우클릭하고 **Unlinker로 파일 잠금 확인**을 선택합니다. Windows 11에서는 **추가 옵션 표시** 아래에 있습니다. 앱의 **파일 선택…**으로도 열 수 있습니다.
 4. 삭제 접근 진단과 파일을 사용 중인 프로그램의 이름, PID, 종류를 확인합니다. 목록에 있는 프로그램 중에는 파일을 열면서 다른 앱의 삭제를 허용한 경우도 있습니다.
 5. 프로그램을 선택해 **앱 닫기 요청**을 누릅니다. 앱에서 저장 확인이 뜨면 완료한 다음 **다시 확인**을 누릅니다. 일반 종료가 되지 않는 경우에는 **강제 종료…**를 사용할 수 있습니다. 강제 종료하면 저장하지 않은 작업이 사라질 수 있습니다.
-6. 탐색기에서 삭제를 다시 시도하거나 **파일 삭제…**를 누릅니다. 앱의 삭제 기능은 확인을 받은 뒤 파일을 영구 삭제합니다.
+6. 탐색기에서 삭제를 다시 시도하거나 **파일 삭제…**를 누릅니다. 앱은 확인을 받은 뒤 파일을 휴지통으로 이동합니다. 휴지통을 사용할 수 없는 경우 파일은 원래 위치에 남습니다.
 
 **탐색기 메뉴 해제**를 누르면 등록이 제거됩니다. 실행 파일을 다른 폴더로 옮겼다면 새 위치에서 메뉴를 해제하고 다시 추가하세요.
+
+## CLI 사용 방법
+
+설치 폴더 또는 빌드 출력 폴더에서 `Unlinker.Cli.exe`를 실행합니다.
+
+```powershell
+.\Unlinker.Cli.exe check "C:\Demo\sample.txt"
+.\Unlinker.Cli.exe unlock "C:\Demo\sample.txt" --pid 1234
+.\Unlinker.Cli.exe unlock "C:\Demo\sample.txt" --pid 1234 --force
+.\Unlinker.Cli.exe delete "C:\Demo\sample.txt"
+```
+
+- `check`는 삭제 접근 상태와 사용 중인 프로그램의 PID를 보여 줍니다.
+- `unlock`은 해당 파일을 사용 중인 지정 PID에 닫기 요청을 보냅니다. `--force`를 추가하면 강제 종료하며 저장하지 않은 작업을 잃을 수 있습니다.
+- `delete`는 파일을 휴지통으로 이동합니다. 휴지통을 쓸 수 없는 위치 또는 잠긴 파일은 오류를 반환합니다.
+- 종료 코드는 `0` 성공, `1` 작업 실패 또는 종료 대기, `2` 명령 사용법 오류입니다.
 
 ## 지원 범위
 
@@ -38,6 +54,7 @@ Windows **설정 → 앱 → 설치된 앱**에서 **Unlinker**를 제거할 수
 
 ```powershell
 dotnet publish Unlinker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o dist/win-x64
+dotnet publish cli/Unlinker.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o dist/win-x64
 ```
 
 Windows ARM64용 빌드는 명령에서 `win-x64`를 `win-arm64`로 바꿔 실행합니다.
@@ -71,4 +88,4 @@ try {
 }
 ```
 
-잠금 유지 중에는 공유 위반과 PowerShell 프로세스가 표시되는지 확인합니다. 대화 상자를 닫고 **다시 확인**을 누르면 삭제 접근이 허용되어야 합니다. **파일 삭제…**에서 **아니요**를 누르면 파일이 남고, **예**를 누르면 임시 파일이 삭제되는지 확인합니다. 마지막으로 메뉴를 해제하고 탐색기에서 항목이 제거되었는지 확인합니다.
+잠금 유지 중에는 공유 위반과 PowerShell 프로세스가 표시되는지 확인합니다. 대화 상자를 닫고 **다시 확인**을 누르면 삭제 접근이 허용되어야 합니다. **파일 삭제…**에서 **아니요**를 누르면 파일이 남고, **예**를 누르면 임시 파일이 휴지통에 나타나는지 확인합니다. 마지막으로 메뉴를 해제하고 탐색기에서 항목이 제거되었는지 확인합니다.

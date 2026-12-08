@@ -55,8 +55,10 @@ Section "Unlinker"
 
     ${If} $IsArm64 == 1
         File "../dist/win-arm64/Unlinker.exe"
+        File "../dist/win-arm64/Unlinker.Cli.exe"
     ${Else}
         File "../dist/win-x64/Unlinker.exe"
+        File "../dist/win-x64/Unlinker.Cli.exe"
     ${EndIf}
 
     ${If} ${Errors}
@@ -93,7 +95,9 @@ Section "Uninstall"
     SetRegView 64
 
     Delete "$INSTDIR\Unlinker.exe"
+    Delete "$INSTDIR\Unlinker.Cli.exe"
     ${If} ${FileExists} "$INSTDIR\Unlinker.exe"
+    ${OrIf} ${FileExists} "$INSTDIR\Unlinker.Cli.exe"
         MessageBox MB_OK|MB_ICONSTOP "실행 중인 Unlinker를 닫고 제거를 다시 시도하세요." /SD IDOK
         SetErrorLevel 2
         Abort

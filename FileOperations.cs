@@ -18,6 +18,21 @@ internal static class FileOperations
     private const uint WaitFailed = uint.MaxValue;
     private static readonly uint CurrentSession = ReadCurrentSession();
 
+    internal static string NormalizePath(string path)
+    {
+        string fullPath = Path.GetFullPath(path);
+        if (fullPath.StartsWith(@"\\.\", StringComparison.Ordinal)
+            || fullPath.StartsWith(@"\\?\", StringComparison.Ordinal)
+            || fullPath.AsSpan(Path.GetPathRoot(fullPath)?.Length ?? 0).Contains(':'))
+            throw new ArgumentException("탐색기에서 선택할 수 있는 일반 파일 경로를 입력하세요.");
+
+        return fullPath;
+    }
+
+    internal static bool IsOperationError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or Win32Exception or COMException
+            or InvalidOperationException or ArgumentException or System.Security.SecurityException;
+
     internal static FileAttributes ValidateFile(string path)
     {
         var attributes = File.GetAttributes(path);
@@ -48,13 +63,13 @@ internal static class FileOperations
         user.Pid > 4 && user.Pid != Environment.ProcessId && user.SessionId == CurrentSession
         && user.Type is AppType.MainWindow or AppType.OtherWindow or AppType.Console;
 
-    internal static string CloseUser(string path, FileUser user, bool force)
+    internal static (string Message, bool Released) CloseUser(string path, FileUser user, bool force)
     {
         ValidateFile(path);
         FileUser? current = RestartManager.FindUsers(path)
             .FirstOrDefault(candidate => candidate.Pid == user.Pid && candidate.StartTime == user.StartTime);
         if (current is null)
-            return "선택한 프로세스가 더 이상 이 파일을 사용하지 않습니다.";
+            return ("선택한 프로세스가 더 이상 이 파일을 사용하지 않습니다.", true);
         if (!CanClose(current))
             throw new InvalidOperationException("이 프로세스는 이 창에서 종료할 수 없습니다.");
 
@@ -67,7 +82,7 @@ internal static class FileOperations
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
         if (creationTime != current.StartTime || WaitForProcess(handle, 0))
-            return "선택한 프로세스가 이미 종료되었습니다.";
+            return ("선택한 프로세스가 이미 종료되었습니다.", true);
 
         if (!IsProcessCritical(handle, out bool critical))
             throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -87,14 +102,14 @@ internal static class FileOperations
         {
             using Process process = Process.GetProcessById(current.Pid);
             if (!process.CloseMainWindow())
-                return "닫기 요청을 보낼 창이 없습니다. 앱에서 파일을 직접 닫거나 강제 종료를 선택하세요.";
+                return ("닫기 요청을 보낼 창이 없습니다. 앱에서 파일을 직접 닫거나 강제 종료를 선택하세요.", false);
         }
 
         if (WaitForProcess(handle, 4000))
-            return force ? "프로세스를 강제 종료했습니다." : "앱을 종료했습니다.";
+            return (force ? "프로세스를 강제 종료했습니다." : "앱을 종료했습니다.", true);
 
-        return force ? "강제 종료가 아직 진행 중입니다."
-            : "닫기 요청을 보냈습니다. 열린 앱에서 저장 또는 종료 확인을 완료하세요.";
+        return (force ? "강제 종료가 아직 진행 중입니다."
+            : "닫기 요청을 보냈습니다. 열린 앱에서 저장 또는 종료 확인을 완료하세요.", false);
     }
 
     private static bool WaitForProcess(SafeProcessHandle handle, uint milliseconds)
