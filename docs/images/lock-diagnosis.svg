@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="392" viewBox="0 0 840 392" role="img" aria-labelledby="title description">
+  <title id="title">Unlinker 파일 잠금 진단 예시</title>
+  <desc id="description">가상 경로 C:\Demo\sample.txt 파일을 사용하는 예시 프로세스 Example Editor와 가상 PID 1234를 보여 주는 Unlinker 화면 모형.</desc>
+
+  <rect width="840" height="392" rx="18" fill="#e8eef7"/>
+  <rect x="36" y="38" width="768" height="320" rx="12" fill="#c4d0e1"/>
+  <rect x="36" y="32" width="768" height="320" rx="12" fill="#fff" stroke="#a8b7cd"/>
+
+  <g font-family="Segoe UI, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" fill="#16243a">
+    <rect x="36.5" y="32.5" width="767" height="42" rx="11" fill="#f4f7fb"/>
+    <path d="M37 74h766" stroke="#d1dbe7"/>
+    <rect x="54" y="46" width="15" height="15" rx="4" fill="#2563bd"/>
+    <path d="M58 53h7m-7 3h5" stroke="#fff" stroke-linecap="round"/>
+    <text x="77" y="58" font-size="14" font-weight="600">Unlinker</text>
+    <path d="M718 55h10m19-4h9v8h-9zm27 0 8 8m0-8-8 8" fill="none" stroke="#53647b" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="55" y="90" width="620" height="34" rx="5" fill="#f7f9fc" stroke="#c9d4e2"/>
+    <text x="68" y="112" font-family="Consolas, Menlo, monospace" font-size="14">C:\Demo\sample.txt</text>
+    <rect x="686" y="90" width="99" height="34" rx="5" fill="#fff" stroke="#c9d4e2"/>
+    <text x="735" y="112" font-size="13" text-anchor="middle">파일 선택…</text>
+
+    <rect x="55" y="137" width="730" height="53" rx="5" fill="#fff6e5"/>
+    <path d="M67 151h4v24h-4z" fill="#b7631c"/>
+    <text x="80" y="157" font-size="13" font-weight="600" fill="#7c3f13">공유 위반 · 파일을 연 프로세스가 삭제 공유를 허용하지 않습니다.</text>
+    <text x="80" y="176" font-size="12" fill="#6b4d2d">Windows가 확인한 사용 프로세스 1개</text>
+
+    <rect x="55" y="204" width="730" height="79" rx="5" fill="#fff" stroke="#c9d4e2"/>
+    <path d="M60 205h720a4 4 0 0 1 4 4v24H56v-24a4 4 0 0 1 4-4z" fill="#f4f7fb"/>
+    <path d="M56 233h728v38H56z" fill="#e9f1ff"/>
+    <path d="M460 205v28m110-28v28" stroke="#d1dbe7"/>
+    <g font-size="13" font-weight="600">
+      <text x="68" y="223">파일을 사용 중인 프로그램</text>
+      <text x="474" y="223">PID</text>
+      <text x="584" y="223">종류</text>
+    </g>
+    <g font-size="14">
+      <text x="68" y="257">Example Editor</text>
+      <text x="474" y="257">1234</text>
+      <text x="584" y="257">앱</text>
+    </g>
+
+    <g fill="#fff" stroke="#c9d4e2">
+      <rect x="55" y="300" width="88" height="34" rx="5"/>
+      <rect x="269" y="300" width="102" height="34" rx="5"/>
+      <rect x="381" y="300" width="102" height="34" rx="5"/>
+      <rect x="493" y="300" width="119" height="34" rx="5"/>
+    </g>
+    <rect x="153" y="300" width="106" height="34" rx="5" fill="#245cb5"/>
+    <g font-size="13" text-anchor="middle">
+      <text x="99" y="322">다시 확인</text>
+      <text x="206" y="322" fill="#fff" font-weight="600">앱 닫기 요청</text>
+      <text x="320" y="322">강제 종료…</text>
+      <text x="432" y="322">파일 삭제…</text>
+      <text x="552" y="322">탐색기 메뉴 해제</text>
+    </g>
+  </g>
+</svg>

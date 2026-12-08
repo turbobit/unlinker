@@ -1,0 +1,18 @@
+bin/
+obj/
+dist/
+.vs/
+do_not_share/
+
+# Local credentials and signing material
+.env
+.env.*
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.jks
+*.keystore
+credentials.json
+service-account*.json
